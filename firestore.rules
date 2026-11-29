@@ -1,0 +1,202 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model (Shared Web PWA + Android Companion)
+// ===============================================================
+//
+// Parent path: /users/{uid}/
+//
+// 1. Collection: /users/{uid}/patients/{patientId}
+//    Fields:
+//      - id: string (required, 1..64, matches document ID)
+//      - name: string (required, 1..100)
+//      - age: number (required, 0..130)
+//      - sex: string (required, 1..16)
+//      - primaryCondition: string (required, 1..160)
+//      - routeLabel: string (required, 1..120)
+//      - medications: list<string> (required, <= 25 items)
+//      - baselineWeightLbs: number (required, 1..1000)
+//      - baselineBp: string (required, 1..24)
+//      - latestSeverity: string (required, enum: ROUTINE|WATCH|URGENT|CRITICAL)
+//      - updatedAtMs: number (required, > 0)
+//
+// 2. Collection: /users/{uid}/patients/{patientId}/visits/{visitId}
+//    Fields:
+//      - id: string (required, 1..64, matches document ID)
+//      - patientId: string (required, matches parent patientId)
+//      - capturedAtMs: number (required, > 0)
+//      - capturedOnPlatform: string (required, enum: ANDROID|WEB)
+//      - capturedOffline: bool (required)
+//      - rawShorthand: string (required, 1..4000)
+//      - severity: string (required, enum: ROUTINE|WATCH|URGENT|CRITICAL)
+//      - oneLineSummary: string (required, 1..500)
+//      - vitals: map (required, allowed keys: bp, systolic, diastolic, hr, spo2, weightLbs, tempF)
+//      - keySymptoms: list<string> (required, <= 20 items)
+//      - medicationFlags: list<string> (required, <= 20 items)
+//      - bedsideChecklist: list<string> (required, <= 15 items)
+//      - aiTelemetry: map (required, allowed keys: inferenceSource, requestedMode, latencyMs, modelLabel)
+//
+// 3. Collection: /users/{uid}/patients/{patientId}/handoffs/{handoffId}
+//    Fields:
+//      - id: string (required, 1..64, matches document ID)
+//      - patientId: string (required, matches parent patientId)
+//      - generatedAtMs: number (required, > 0)
+//      - visitCountAnalyzed: number (required, >= 1 && <= 500)
+//      - trajectory: string (required, enum: IMPROVING|STABLE|WATCH|DETERIORATING)
+//      - headline: string (required, 1..300)
+//      - trendAlerts: list<string> (required, <= 20 items)
+//      - sbar: map (required, keys: situation, background, assessment, recommendation)
+//      - priorityActions: list<string> (required, <= 15 items)
+//      - aiTelemetry: map (required, allowed keys: inferenceSource, requestedMode, latencyMs, modelLabel)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidSeverity(sev) {
+      return sev in ['ROUTINE', 'WATCH', 'URGENT', 'CRITICAL'];
+    }
+
+    function isValidTelemetry(t) {
+      return t is map &&
+        t.keys().hasOnly(['inferenceSource', 'requestedMode', 'latencyMs', 'modelLabel']) &&
+        t.keys().hasAll(['inferenceSource', 'requestedMode', 'latencyMs', 'modelLabel']) &&
+        t.inferenceSource in ['ON_DEVICE', 'IN_CLOUD'] &&
+        t.requestedMode in ['PREFER_ON_DEVICE', 'ONLY_ON_DEVICE', 'ONLY_IN_CLOUD'] &&
+        t.latencyMs is number && t.latencyMs >= 0 &&
+        isValidString(t.modelLabel, 1, 120);
+    }
+
+    function isValidVitals(v) {
+      return v is map &&
+        v.keys().hasOnly(['bp', 'systolic', 'diastolic', 'hr', 'spo2', 'weightLbs', 'tempF']) &&
+        (!('bp' in v) || v.bp == null || isValidString(v.bp, 1, 24)) &&
+        (!('systolic' in v) || v.systolic == null || v.systolic is number) &&
+        (!('diastolic' in v) || v.diastolic == null || v.diastolic is number) &&
+        (!('hr' in v) || v.hr == null || v.hr is number) &&
+        (!('spo2' in v) || v.spo2 == null || v.spo2 is number) &&
+        (!('weightLbs' in v) || v.weightLbs == null || v.weightLbs is number) &&
+        (!('tempF' in v) || v.tempF == null || v.tempF is number);
+    }
+
+    function isValidPatient(data, patientId) {
+      return data.keys().hasOnly([
+          'id', 'name', 'age', 'sex', 'primaryCondition', 'routeLabel',
+          'medications', 'baselineWeightLbs', 'baselineBp', 'latestSeverity', 'updatedAtMs'
+        ]) &&
+        data.keys().hasAll([
+          'id', 'name', 'age', 'sex', 'primaryCondition', 'routeLabel',
+          'medications', 'baselineWeightLbs', 'baselineBp', 'latestSeverity', 'updatedAtMs'
+        ]) &&
+        data.id == patientId &&
+        isValidString(data.name, 1, 100) &&
+        data.age is number && data.age >= 0 && data.age <= 130 &&
+        isValidString(data.sex, 1, 16) &&
+        isValidString(data.primaryCondition, 1, 160) &&
+        isValidString(data.routeLabel, 1, 120) &&
+        data.medications is list && data.medications.size() <= 25 &&
+        data.baselineWeightLbs is number && data.baselineWeightLbs > 0 && data.baselineWeightLbs <= 1000 &&
+        isValidString(data.baselineBp, 1, 24) &&
+        isValidSeverity(data.latestSeverity) &&
+        data.updatedAtMs is number && data.updatedAtMs > 0;
+    }
+
+    function isValidVisit(data, patientId, visitId) {
+      return data.keys().hasOnly([
+          'id', 'patientId', 'capturedAtMs', 'capturedOnPlatform', 'capturedOffline',
+          'rawShorthand', 'severity', 'oneLineSummary', 'vitals',
+          'keySymptoms', 'medicationFlags', 'bedsideChecklist', 'aiTelemetry'
+        ]) &&
+        data.keys().hasAll([
+          'id', 'patientId', 'capturedAtMs', 'capturedOnPlatform', 'capturedOffline',
+          'rawShorthand', 'severity', 'oneLineSummary', 'vitals',
+          'keySymptoms', 'medicationFlags', 'bedsideChecklist', 'aiTelemetry'
+        ]) &&
+        data.id == visitId &&
+        data.patientId == patientId &&
+        data.capturedAtMs is number && data.capturedAtMs > 0 &&
+        data.capturedOnPlatform in ['ANDROID', 'WEB'] &&
+        data.capturedOffline is bool &&
+        isValidString(data.rawShorthand, 1, 4000) &&
+        isValidSeverity(data.severity) &&
+        isValidString(data.oneLineSummary, 1, 500) &&
+        isValidVitals(data.vitals) &&
+        data.keySymptoms is list && data.keySymptoms.size() <= 20 &&
+        data.medicationFlags is list && data.medicationFlags.size() <= 20 &&
+        data.bedsideChecklist is list && data.bedsideChecklist.size() <= 15 &&
+        isValidTelemetry(data.aiTelemetry);
+    }
+
+    function isValidHandoff(data, patientId, handoffId) {
+      return data.keys().hasOnly([
+          'id', 'patientId', 'generatedAtMs', 'visitCountAnalyzed',
+          'trajectory', 'headline', 'trendAlerts', 'sbar', 'priorityActions', 'aiTelemetry'
+        ]) &&
+        data.keys().hasAll([
+          'id', 'patientId', 'generatedAtMs', 'visitCountAnalyzed',
+          'trajectory', 'headline', 'trendAlerts', 'sbar', 'priorityActions', 'aiTelemetry'
+        ]) &&
+        data.id == handoffId &&
+        data.patientId == patientId &&
+        data.generatedAtMs is number && data.generatedAtMs > 0 &&
+        data.visitCountAnalyzed is number && data.visitCountAnalyzed >= 1 && data.visitCountAnalyzed <= 500 &&
+        data.trajectory in ['IMPROVING', 'STABLE', 'WATCH', 'DETERIORATING'] &&
+        isValidString(data.headline, 1, 300) &&
+        data.trendAlerts is list && data.trendAlerts.size() <= 20 &&
+        data.sbar is map &&
+        data.sbar.keys().hasOnly(['situation', 'background', 'assessment', 'recommendation']) &&
+        data.sbar.keys().hasAll(['situation', 'background', 'assessment', 'recommendation']) &&
+        isValidString(data.sbar.situation, 1, 2000) &&
+        isValidString(data.sbar.background, 1, 2000) &&
+        isValidString(data.sbar.assessment, 1, 2500) &&
+        isValidString(data.sbar.recommendation, 1, 2000) &&
+        data.priorityActions is list && data.priorityActions.size() <= 15 &&
+        isValidTelemetry(data.aiTelemetry);
+    }
+
+    match /users/{uid}/patients/{patientId} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidPatient(request.resource.data, patientId);
+      allow update: if isOwner(uid) &&
+        isValidPatient(request.resource.data, patientId) &&
+        request.resource.data.id == resource.data.id;
+      allow delete: if false;
+
+      match /visits/{visitId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidVisit(request.resource.data, patientId, visitId);
+        allow update: if isOwner(uid) &&
+          isValidVisit(request.resource.data, patientId, visitId) &&
+          request.resource.data.id == resource.data.id &&
+          request.resource.data.patientId == resource.data.patientId;
+        allow delete: if false;
+      }
+
+      match /handoffs/{handoffId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidHandoff(request.resource.data, patientId, handoffId);
+        allow update: if isOwner(uid) &&
+          isValidHandoff(request.resource.data, patientId, handoffId) &&
+          request.resource.data.id == resource.data.id &&
+          request.resource.data.patientId == resource.data.patientId;
+        allow delete: if false;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,35 @@
+# Dependencies & build artifacts
+node_modules/
+web/dist/
+web/.vite/
+*.tsbuildinfo
+.firebase/
+firebase-debug.log
+firestore-debug.log
+
+# Secrets & local environment overrides
+.env
+.env.local
+.env.*.local
+web/.env
+web/.env.local
+web/.env.*.local
+*service-account*.json
+*.jks
+*.keystore
+
+# Android build & local SDK config
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/google-services.json
+android/.idea/
+*.iml
+
+# Agent local skill cache (skills-lock.json stays tracked)
+.agents/
+
+# OS / Editor
+.DS_Store
+Thumbs.db

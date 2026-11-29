@@ -1,0 +1,32 @@
+{
+  "parameters": {
+    "cloud_model_name": {
+      "defaultValue": {
+        "value": "gemini-3.8-flash"
+      },
+      "valueType": "STRING",
+      "description": "Cloud Gemini model ID used for cloud fallback and longitudinal SBAR shift handoff."
+    },
+    "default_inference_mode": {
+      "defaultValue": {
+        "value": "PREFER_ON_DEVICE"
+      },
+      "valueType": "STRING",
+      "description": "Default Firebase AI Logic hybrid inference routing mode for bedside capture."
+    },
+    "urgent_systolic_threshold": {
+      "defaultValue": {
+        "value": "150"
+      },
+      "valueType": "STRING",
+      "description": "Systolic BP (mmHg) threshold rendered as an alert reference line in clinical trend charts."
+    },
+    "urgent_spo2_threshold": {
+      "defaultValue": {
+        "value": "93"
+      },
+      "valueType": "STRING",
+      "description": "SpO2 (%) floor rendered as a clinical watch threshold."
+    }
+  }
+}

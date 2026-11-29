@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<defaultsMap>
+    <entry>
+        <key>cloud_model_name</key>
+        <value>gemini-3.8-flash</value>
+    </entry>
+    <entry>
+        <key>default_inference_mode</key>
+        <value>PREFER_ON_DEVICE</value>
+    </entry>
+    <entry>
+        <key>urgent_systolic_threshold</key>
+        <value>150</value>
+    </entry>
+    <entry>
+        <key>urgent_spo2_threshold</key>
+        <value>93</value>
+    </entry>
+</defaultsMap>

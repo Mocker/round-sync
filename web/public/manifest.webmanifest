@@ -1,0 +1,17 @@
+{
+  "name": "RoundSync — Home-Health Hybrid AI Triage",
+  "short_name": "RoundSync",
+  "description": "Offline-first home-health bedside triage and Cloud longitudinal SBAR shift handoff powered by Firebase AI Logic.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f8fa",
+  "theme_color": "#0f4c5c",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
