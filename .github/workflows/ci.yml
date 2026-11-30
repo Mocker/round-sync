@@ -44,7 +44,9 @@ jobs:
             echo "$GOOGLE_SERVICES_B64" | base64 -d > app/google-services.json
           fi
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew testDebugUnitTest assembleDebug --no-daemon
+      - env:
+          APP_CHECK_DEBUG_TOKEN: ${{ secrets.ANDROID_APP_CHECK_DEBUG_TOKEN }}
+        run: ./gradlew testDebugUnitTest assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: roundsync-android-debug-apk
