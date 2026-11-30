@@ -58,7 +58,7 @@ class HybridTriageEngine {
         is DownloadStatus.DownloadInProgress ->
           "Downloading (${status.totalBytesDownloaded / (1024 * 1024)} MB)..."
         is DownloadStatus.DownloadCompleted -> "Gemini Nano Ready"
-        is DownloadStatus.DownloadFailed -> "Download failed: ${status.exception.message ?: "unknown error"}"
+        is DownloadStatus.DownloadFailed -> "Download failed — check network or AICore availability"
         else -> "Updating Gemini Nano..."
       }
     }
