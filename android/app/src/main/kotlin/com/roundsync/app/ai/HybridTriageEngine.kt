@@ -141,7 +141,7 @@ class HybridTriageEngine {
       }
 
     return HybridTriageOutput(
-      severity = Severity.fromWire(payload.severity.name),
+      severity = Severity.fromWire(payload.severity),
       oneLineSummary = payload.oneLineSummary.trim(),
       vitals = PatientVitals(
         bp = bp,

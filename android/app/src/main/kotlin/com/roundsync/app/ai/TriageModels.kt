@@ -37,7 +37,7 @@ data class BedsideVitalsPayload(
 @Generable(description = "Structured bedside nursing triage note")
 data class BedsideTriagePayload(
   @Guide(description = "Urgency tier: ROUTINE, WATCH, URGENT, or CRITICAL")
-  val severity: TriageSeverityWire,
+  val severity: String,
   @Guide(description = "Concise one-sentence clinical documentation summary")
   val oneLineSummary: String,
   @Guide(description = "Extracted numeric and BP vitals")
