@@ -42,12 +42,12 @@ data class BedsideTriagePayload(
   val oneLineSummary: String,
   @Guide(description = "Extracted numeric and BP vitals")
   val vitals: BedsideVitalsPayload,
-  @Guide(description = "Short clinical symptoms or exam findings observed", maxItems = 8)
-  val keySymptoms: List<String>,
-  @Guide(description = "Medication adherence concerns or missed doses", maxItems = 8)
-  val medicationFlags: List<String>,
-  @Guide(description = "Immediate practical bedside follow-up actions", minItems = 1, maxItems = 5)
-  val bedsideChecklist: List<String>,
+  @Guide(description = "Short clinical symptoms or exam findings observed")
+  val keySymptoms: List<String> = emptyList(),
+  @Guide(description = "Medication adherence concerns or missed doses")
+  val medicationFlags: List<String> = emptyList(),
+  @Guide(description = "Immediate practical bedside follow-up actions")
+  val bedsideChecklist: List<String> = emptyList(),
 ) {
   companion object
 }

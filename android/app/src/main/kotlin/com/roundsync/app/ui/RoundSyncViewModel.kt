@@ -284,6 +284,7 @@ class RoundSyncViewModel(application: Application) : AndroidViewModel(applicatio
         }
         onSuccess()
       }.onFailure { err ->
+        android.util.Log.e("RoundSyncAI", "submitBedsideNote failed", err)
         _uiState.update {
           it.copy(
             triageBusy = false,

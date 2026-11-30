@@ -1,6 +1,7 @@
 package com.roundsync.app.ai
 
 import android.os.SystemClock
+import android.util.Log
 import com.google.firebase.Firebase
 import com.google.firebase.ai.InferenceMode
 import com.google.firebase.ai.InferenceSource
@@ -20,6 +21,7 @@ import com.roundsync.app.data.RequestedInferenceMode
 import com.roundsync.app.data.Severity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
 
 enum class NanoDeviceReadiness(val label: String) {
   AVAILABLE("Gemini Nano Ready"),
@@ -40,6 +42,11 @@ data class HybridTriageOutput(
 
 @OptIn(PublicPreviewAPI::class)
 class HybridTriageEngine {
+  private val jsonParser = Json {
+    ignoreUnknownKeys = true
+    isLenient = true
+    coerceInputValues = true
+  }
 
   suspend fun checkNanoStatus(): NanoDeviceReadiness =
     runCatching {
@@ -87,7 +94,6 @@ class HybridTriageEngine {
       },
       onDeviceConfig = OnDeviceConfig(
         mode = sdkMode,
-        temperature = 0.15f,
       ),
     )
 
@@ -101,13 +107,28 @@ class HybridTriageEngine {
     }
 
     val startedAt = SystemClock.elapsedRealtime()
-    val result = model.generateObject(BedsideTriagePayload.firebaseAISchema(), prompt)
+    val (payload, rawSource) = runCatching {
+      val result = model.generateObject(BedsideTriagePayload.firebaseAISchema(), prompt)
+      val obj = result.getObject()
+        ?: throw IllegalStateException("Model returned empty structured payload.")
+      obj to result.response.inferenceSource
+    }.getOrElse { structuredErr ->
+      Log.w("RoundSyncAI", "generateObject failed, falling back to on-device/hybrid JSON generateContent", structuredErr)
+      val jsonPrompt = buildString {
+        appendLine(prompt)
+        appendLine()
+        appendLine("Return ONLY valid JSON (no markdown fences, no commentary) matching this exact schema:")
+        appendLine("""{"severity":"ROUTINE|WATCH|URGENT|CRITICAL","oneLineSummary":"string","vitals":{"bp":"string or null","systolic":156,"diastolic":94,"hr":96,"spo2":92,"weightLbs":155.0,"tempF":null},"keySymptoms":["string"],"medicationFlags":["string"],"bedsideChecklist":["string"]}""")
+      }
+      val response = model.generateContent(jsonPrompt)
+      val rawText = response.text?.trim()
+        ?: throw IllegalStateException("Model returned empty text response.")
+      val parsed = parseBedsidePayload(rawText)
+      parsed to response.inferenceSource
+    }
     val latencyMs = (SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(1L)
 
-    val payload = result.getObject()
-      ?: throw IllegalStateException("Model returned empty structured payload.")
-
-    val source = when (result.response.inferenceSource) {
+    val source = when (rawSource) {
       InferenceSource.ON_DEVICE -> InferenceSourceLabel.ON_DEVICE
       else -> InferenceSourceLabel.IN_CLOUD
     }
@@ -145,5 +166,19 @@ class HybridTriageEngine {
         },
       ),
     )
+  }
+
+  private fun parseBedsidePayload(rawText: String): BedsideTriagePayload {
+    val start = rawText.indexOf('{')
+    val end = rawText.lastIndexOf('}')
+    val slice = if (start >= 0 && end > start) {
+      rawText.substring(start, end + 1)
+    } else {
+      rawText
+    }
+    val normalized = slice.replace(Regex(""""severity"\s*:\s*"([a-zA-Z]+)"""" )) { m ->
+      """"severity":"${m.groupValues[1].uppercase()}""""
+    }
+    return jsonParser.decodeFromString<BedsideTriagePayload>(normalized)
   }
 }
