@@ -35,7 +35,7 @@ data class RoundSyncUiState(
   val isOnline: Boolean = true,
   val nanoReadiness: NanoDeviceReadiness = NanoDeviceReadiness.UNAVAILABLE,
   val nanoStatusDetail: String = "",
-  val cloudModelName: String = "gemini-3.8-flash",
+  val cloudModelName: String = "gemini-4-hydrogen",
   val requestedMode: RequestedInferenceMode = RequestedInferenceMode.PREFER_ON_DEVICE,
   val patients: List<Patient> = emptyList(),
   val selectedPatientId: String? = null,

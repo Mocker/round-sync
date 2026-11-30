@@ -2,7 +2,7 @@
   "parameters": {
     "cloud_model_name": {
       "defaultValue": {
-        "value": "gemini-3.8-flash"
+        "value": "gemini-4-hydrogen"
       },
       "valueType": "STRING",
       "description": "Cloud Gemini model ID used for cloud fallback and longitudinal SBAR shift handoff."

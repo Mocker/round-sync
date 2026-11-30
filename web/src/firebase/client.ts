@@ -47,7 +47,7 @@ export const isFirebaseConfigured = Boolean(
 );
 
 export const DEFAULT_REMOTE_THRESHOLDS: RemoteThresholds = {
-  cloudModelName: 'gemini-3.8-flash',
+  cloudModelName: 'gemini-4-hydrogen',
   defaultInferenceMode: 'PREFER_ON_DEVICE',
   urgentSystolicThreshold: 150,
   urgentSpo2Threshold: 93,

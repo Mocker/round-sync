@@ -2,7 +2,7 @@
 <defaultsMap>
     <entry>
         <key>cloud_model_name</key>
-        <value>gemini-3.8-flash</value>
+        <value>gemini-4-hydrogen</value>
     </entry>
     <entry>
         <key>default_inference_mode</key>
