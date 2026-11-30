@@ -2,7 +2,7 @@ import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAI, GoogleAIBackend, type AI } from 'firebase/ai';
 import {
   initializeAppCheck,
-  ReCaptchaV3Provider,
+  ReCaptchaEnterpriseProvider,
   type AppCheck,
 } from 'firebase/app-check';
 import { getAuth, type Auth } from 'firebase/auth';
@@ -60,7 +60,7 @@ export interface FirebaseServices {
   ai: AI;
   remoteConfig: RemoteConfig;
   appCheck: AppCheck | null;
-  appCheckMode: 'recaptcha-v3' | 'debug-token' | 'disabled';
+  appCheckMode: 'recaptcha-enterprise' | 'debug-token' | 'disabled';
 }
 
 let cachedServices: FirebaseServices | null = null;
@@ -79,7 +79,7 @@ function createFirestoreWithOfflineCache(app: FirebaseApp): Firestore {
 
 function initAppCheck(app: FirebaseApp): {
   appCheck: AppCheck | null;
-  mode: 'recaptcha-v3' | 'debug-token' | 'disabled';
+  mode: 'recaptcha-enterprise' | 'debug-token' | 'disabled';
 } {
   const siteKey = env.VITE_RECAPTCHA_SITE_KEY?.trim() || '';
   const debugToken = env.VITE_APPCHECK_DEBUG_TOKEN?.trim() || '';
@@ -94,7 +94,7 @@ function initAppCheck(app: FirebaseApp): {
         debugToken && debugToken !== 'true' ? debugToken : true;
 
       const appCheck = initializeAppCheck(app, {
-        provider: new ReCaptchaV3Provider(
+        provider: new ReCaptchaEnterpriseProvider(
           siteKey || 'local-dev-debug-token-placeholder',
         ),
         isTokenAutoRefreshEnabled: true,
@@ -104,10 +104,10 @@ function initAppCheck(app: FirebaseApp): {
 
     if (siteKey) {
       const appCheck = initializeAppCheck(app, {
-        provider: new ReCaptchaV3Provider(siteKey),
+        provider: new ReCaptchaEnterpriseProvider(siteKey),
         isTokenAutoRefreshEnabled: true,
       });
-      return { appCheck, mode: 'recaptcha-v3' };
+      return { appCheck, mode: 'recaptcha-enterprise' };
     }
   } catch (err) {
     console.warn('[RoundSync] App Check initialization warning:', err);
