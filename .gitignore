@@ -21,11 +21,17 @@ web/.env.*.local
 # Android build & local SDK config
 android/.gradle/
 android/build/
+android/builds/
 android/app/build/
 android/local.properties
 android/app/google-services.json
 android/.idea/
 *.iml
+
+# Demo video recordings & captions
+*.mp4
+*.mkv
+*.srt
 
 # Agent local skill cache (skills-lock.json stays tracked)
 .agents/
